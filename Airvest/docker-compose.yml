@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: airport_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: airport_db
+      AIRVEST_READER_PASSWORD: ${AIRVEST_READER_PASSWORD:?Set reader password}
+    volumes:
+      - portfolio_pg:/var/lib/postgresql/data
+      - ./snapshot:/snapshot:ro
+      - ./scripts/restore.sh:/docker-entrypoint-initdb.d/10-restore.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U airport_user -d airport_db && psql -U airport_user -d airport_db -tAc "SELECT 1 FROM analysis_runs WHERE status = ''completed'' LIMIT 1" | grep -q 1']
+      interval: 5s
+      timeout: 5s
+      retries: 60
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://airvest_reader:${AIRVEST_READER_PASSWORD}@postgres:5432/airport_db
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?Set OpenAI key}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.4-mini}
+      AIRVEST_JWT_SECRET: ${AIRVEST_JWT_SECRET:?Set JWT secret}
+      AIRVEST_USERNAME: ${AIRVEST_USERNAME:-analyst}
+      AIRVEST_PASSWORD: ${AIRVEST_PASSWORD:?Set login password}
+      AIRVEST_RATE_LIMIT: ${AIRVEST_RATE_LIMIT:-30}
+      AIRVEST_TOKEN_BUDGET: ${AIRVEST_TOKEN_BUDGET:-240000}
+      AIRVEST_REQUEST_TIMEOUT: ${AIRVEST_REQUEST_TIMEOUT:-60}
+    depends_on:
+      postgres: {condition: service_healthy}
+  frontend:
+    build: ./frontend
+    ports: ["127.0.0.1:8080:80"]
+    depends_on: [backend]
+volumes:
+  portfolio_pg:

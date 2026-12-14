@@ -1,0 +1,1 @@
+export function Header(){return <header className="header"><div><strong>Investment Intelligence</strong><p>U.S. commercial airports · Research workspace</p></div><span className="header-tag">Research tool</span></header>}

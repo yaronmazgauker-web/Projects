@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg[binary]
+pydantic-settings
+python-dotenv
+pandas
+openpyxl
+httpx
+beautifulsoup4
+scipy
+openai>=1.66,<3
+
+PyJWT>=2.10,<3
